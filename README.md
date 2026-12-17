@@ -6,21 +6,21 @@ The system uses a webcam to capture live video, identifies objects using a pre-t
 
 ##FEATURES
 
-Real-time object detection using YOLOv3.
+1.Real-time object detection using YOLOv3.
 
-1.Live webcam video processing.
+2.Live webcam video processing.
 
-2.Detection of multiple objects simultaneously.
+3.Detection of multiple objects simultaneously.
 
-3.Object identification using bounding boxes.
+4.Object identification using bounding boxes.
 
-4.Distance estimation based on detected object dimensions.
+5.Distance estimation based on detected object dimensions.
 
-5.Supports 80 different object categories from the COCO dataset.
+6.Supports 80 different object categories from the COCO dataset.
 
-6.Web-based interface using Flask.
+7.Web-based interface using Flask.
 
-Supports GPU acceleration when CUDA is available.
+8.Supports GPU acceleration when CUDA is available.
 
  ##TECHNOLOGIES USED:
 
