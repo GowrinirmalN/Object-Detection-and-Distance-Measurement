@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision AI | Object & Distance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #09090b;
+            --bg-panel: #18181b;
+            --bg-hover: #27272a;
+            --border: #27272a;
+            --border-light: #3f3f46;
+            --text-main: #fafafa;
+            --text-muted: #a1a1aa;
+            
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Floating Alert Banner ── */
+        .alert-toast {
+            position: fixed;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-panel);
+            border: 1px solid var(--danger);
+            box-shadow: 0 10px 40px -10px rgba(239, 68, 68, 0.3);
+            border-radius: 100px;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            z-index: 1000;
+            transition: top 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .alert-toast.active {
+            top: 32px;
+        }
+
+        .alert-toast .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+            animation: pulse-danger 1.5s infinite;
+        }
+
+        .alert-toast .message {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .alert-toast .distance {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--danger);
+        }
+
+        @keyframes pulse-danger {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* ── Header ── */
+        .header {
+            padding: 24px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-base);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--text-main);
+            color: var(--bg-base);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .brand h1 {
+            font-size: 16px;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--success);
+        }
+
+        .status-pill .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+        }
+
+        .audio-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .audio-btn:hover {
+            border-color: var(--border-light);
+            color: var(--text-main);
+        }
+
+        .audio-btn.active {
+            color: var(--accent);
+            border-color: rgba(59, 130, 246, 0.5);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        /* ── Main Layout ── */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 40px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 32px;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Video Section ── */
+        .video-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .video-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .video-overlay-tags {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .v-tag {
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #fff;
+            letter-spacing: 0.02em;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            padding: 20px 24px;
+            gap: 24px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 400;
+            color: var(--text-main);
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+
+        .stat-value span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .panel {
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            padding: 0 0 12px 0;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.2s;
+        }
+
+        .tab:hover {
+            color: var(--text-main);
+        }
+
+        .tab.active {
+            color: var(--text-main);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--text-main);
+            border-radius: 2px 2px 0 0;
+        }
+
+        .tab-badge {
+            background: var(--border);
+            color: var(--text-main);
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .tab.has-alerts .tab-badge {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        .tab-content::-webkit-scrollbar-thumb {
+            background: var(--border-light);
+            border-radius: 4px;
+        }
+
+        /* ── List Items ── */
+        .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .item-icon {
+            font-size: 18px;
+            width: 36px;
+            height: 36px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .item-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .item-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+            text-transform: capitalize;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .danger-pill {
+            font-size: 9px;
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .item-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .item-right {
+            text-align: right;
+        }
+
+        .item-val {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .empty-state {
+            padding: 40px 0;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* Alert history styles */
+        .history-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 16px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: 12px;
+        }
+
+        .history-item.critical { border-left: 3px solid var(--danger); }
+        .history-item.warning { border-left: 3px solid var(--warning); }
+        .history-item.caution { border-left: 3px solid var(--accent); }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .history-msg {
+            font-size: 13px;
+            color: var(--text-main);
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sleek Top Alert -->
+    <div class="alert-toast" id="alert-toast">
+        <div class="indicator" id="toast-indicator"></div>
+        <div class="message" id="toast-msg">Alert Message</div>
+        <div class="distance" id="toast-dist">0 in</div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="brand">
+            <div class="brand-icon">V</div>
+            <h1>Vision AI</h1>
+        </div>
+        <div class="header-controls">
+            <button class="audio-btn active" id="audio-toggle" onclick="toggleAudio()" title="Toggle Sound">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            </button>
+            <div class="status-pill">
+                <div class="dot"></div>
+                System Active
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Video Feed & Stats -->
+        <section class="video-section">
+            <div class="video-card">
+                <div class="video-wrapper">
+                    <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Live Feed">
+                    <div class="video-overlay-tags">
+                        <span class="v-tag" style="display: flex; align-items: center; gap: 6px;">
+                            <span style="width: 6px; height: 6px; background: #ef4444; border-radius: 50%;"></span>
+                            LIVE
+                        </span>
+                        <span class="v-tag">YOLOv3-Tiny</span>
+                    </div>
+                </div>
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <span class="stat-label">Objects in Frame</span>
+                        <span class="stat-value" id="stat-objects">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Closest Object</span>
+                        <span class="stat-value"><span id="stat-closest">--</span> <span>in</span></span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Uptime</span>
+                        <span class="stat-value" id="stat-uptime">00:00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sidebar (Tabs) -->
+        <aside class="sidebar">
+            <div class="panel">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('objects')">Detections <span class="tab-badge" id="badge-objects">0</span></button>
+                    <button class="tab" id="tab-btn-alerts" onclick="switchTab('alerts')">Alert Log <span class="tab-badge" id="badge-alerts">0</span></button>
+                </div>
+
+                <div class="tab-content active" id="tab-objects">
+                    <div id="objects-list">
+                        <div class="empty-state">No objects detected.</div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="tab-alerts">
+                    <div id="alerts-list">
+                        <div class="empty-state">No alerts recorded.</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // ── Minimalist Icons ──
+        const iconMap = {
+            'person': '🧑', 'car': '🚗', 'bus': '🚌', 'truck': '🚛', 'bicycle': '🚲',
+            'motorbike': '🏍️', 'dog': '🐕', 'cat': '🐈', 'bird': '🐦', 'horse': '🐎',
+            'sheep': '🐑', 'cow': '🐄', 'elephant': '🐘', 'bear': '🐻', 'zebra': '🦓',
+            'giraffe': '🦒', 'laptop': '💻', 'cell phone': '📱', 'tvmonitor': '📺',
+            'bottle': '🍶', 'cup': '☕', 'chair': '🪑', 'book': '📖', 'backpack': '🎒',
+            'umbrella': '☂️', 'stop sign': '🛑', 'aeroplane': '✈️', 'train': '🚆'
+        };
+
+        function getIcon(label) {
+            return iconMap[label.toLowerCase()] || '⚬';
+        }
+
+        // ── Audio ──
+        let audioEnabled = true;
+        let audioCtx = null;
+        let lastAlertTime = 0;
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById('audio-toggle');
+            btn.classList.toggle('active', audioEnabled);
+            btn.innerHTML = audioEnabled 
+                ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>'
+                : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="1" x2="1" y2="23"></line></svg>';
+        }
+
+           function unlockAudio() {
+         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+         if (audioCtx.state === 'suspended') {
+             audioCtx.resume();
+         }
+     }
+     document.addEventListener('click', unlockAudio);
+     document.addEventListener('keydown', unlockAudio);
+
+     function playAlertSound(threat, label) {
+         if (!audioEnabled) return;
+         const now = Date.now();
+         if (now - lastAlertTime < 4000) return;
+         lastAlertTime = now;
+
+         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+         if (audioCtx.state === 'suspended') {
+             audioCtx.resume();
+         }
+
+         const osc = audioCtx.createOscillator();
+         const gain = audioCtx.createGain();
+         osc.connect(gain);
+         gain.connect(audioCtx.destination);
+
+         if (threat === 'critical') {
+             osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+             osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.3);
+             gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+             gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+             osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+         } else {
+             osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+             gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+             gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+             osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+         }
+
+         if (label && 'speechSynthesis' in window) {
+             const utter = new SpeechSynthesisUtterance("Danger! " + label + " detected");
+             window.speechSynthesis.cancel();
+             window.speechSynthesis.speak(utter);
+         }
+     }
+
+        // ── Tabs ──
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tabId === 'objects') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('tab-objects').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('tab-alerts').classList.add('active');
+            }
+        }
+
+        // ── Uptime ──
+        let startTime = Date.now();
+        setInterval(() => {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const s = String(elapsed % 60).padStart(2, '0');
+            document.getElementById('stat-uptime').textContent = `${m}:${s}`;
+        }, 1000);
+
+        // ── Data Fetching ──
+        function fetchDetections() {
+            fetch('/detections')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('stat-objects').textContent = data.length;
+                    document.getElementById('badge-objects').textContent = data.length;
+
+                    const listEl = document.getElementById('objects-list');
+                    if (data.length === 0) {
+                        listEl.innerHTML = '<div class="empty-state">No objects detected.</div>';
+                        document.getElementById('stat-closest').textContent = '--';
+                        return;
+                    }
+
+                    let closest = Infinity;
+                    let html = '';
+                    
+                    // Sort: dangerous first, then by distance
+                    data.sort((a, b) => (b.dangerous - a.dangerous) || (a.distance - b.distance));
+
+                    data.forEach(d => {
+                        if (d.distance < closest) closest = d.distance;
+                        
+                        const badge = d.dangerous ? '<span class="danger-pill">Danger</span>' : '';
+                        const color = d.dangerous ? 'var(--danger)' : 'var(--text-main)';
+                        
+                        html += `
+                            <div class="list-item">
+                                <div class="item-left">
+                                    <div class="item-icon">${getIcon(d.label)}</div>
+                                    <div class="item-details">
+                                        <div class="item-name">${d.label} ${badge}</div>
+                                        <div class="item-sub">bbox: ${d.bbox.join(', ')}</div>
+                                    </div>
+                                </div>
+                                <div class="item-right">
+                                    <div class="item-val" style="color: ${color}">${d.distance} <span style="font-size:10px;color:var(--text-muted)">in</span></div>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    document.getElementById('stat-closest').textContent = Math.round(closest);
+                    listEl.innerHTML = html;
+                }).catch(() => {});
+        }
+
+        function fetchAlerts() {
+            fetch('/alerts')
+                .then(res => res.json())
+                .then(data => {
+                    const toast = document.getElementById('alert-toast');
+                    
+                    if (data.active && data.alerts.length > 0) {
+                        const topAlert = data.alerts[0];
+                        toast.classList.add('active');
+                        document.getElementById('toast-msg').textContent = topAlert.message;
+                        document.getElementById('toast-dist').textContent = topAlert.distance + ' in';
+                        
+                        const ind = document.getElementById('toast-indicator');
+                        ind.style.background = topAlert.threat === 'critical' ? 'var(--danger)' : 'var(--warning)';
+                        
+                        playAlertSound(topAlert.threat,topAlert.label);
+                    } else {
+                        toast.classList.remove('active');
+                    }
+
+                    const tabBtn = document.getElementById('tab-btn-alerts');
+                    const badge = document.getElementById('badge-alerts');
+                    
+                    if (data.history.length > 0) {
+                        tabBtn.classList.add('has-alerts');
+                        badge.textContent = data.history.length;
+                        
+                        let html = '';
+                        data.history.forEach(a => {
+                            html += `
+                                <div class="history-item ${a.threat}">
+                                    <div class="history-header">
+                                        <span>${a.label.toUpperCase()}</span>
+                                        <span>${a.time}</span>
+                                    </div>
+                                    <div class="history-msg">${a.message}</div>
+                                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                                        Distance: ${a.distance} inches
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        document.getElementById('alerts-list').innerHTML = html;
+                    } else {
+                        tabBtn.classList.remove('has-alerts');
+                        badge.textContent = '0';
+                    }
+                }).catch(() => {});
+        }
+
+        setInterval(fetchDetections, 500);
+        setInterval(fetchAlerts, 500);
+        fetchDetections();
+        fetchAlerts();
+    </script>
+</body>
+</html>
